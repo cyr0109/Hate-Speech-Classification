@@ -33,18 +33,17 @@ X_dense = sparse_to_dense(unit_tfidf_vectors, num_features)
 
 
 
-# Apply LabelEncoder on the filtered data
-y = df['class'].values\
+y = df['class'].values  # 0 = hate, 1 = offensive, 2 = neither
 
+# Split first, then pick features on the training set only, so test labels never leak into feature selection
+X_train, X_test, y_train, y_test = train_test_split(X_dense, y, test_size=0.2, random_state=42)
 
 # Feature selection using Chi-Square
 k_best_features = 2000  # Select top k features
 chi2_selector = SelectKBest(chi2, k=k_best_features)
-X_dense = chi2_selector.fit_transform(X_dense, y)
+X_train = chi2_selector.fit_transform(X_train, y_train)
+X_test = chi2_selector.transform(X_test)
 selected_features = chi2_selector.get_support(indices=True)
-
-# Split data into training and testing sets
-X_train, X_test, y_train, y_test = train_test_split(X_dense, y, test_size=0.2, random_state=42)
 
 # Train Naive Bayes Classifier
 def train_naive_bayes(X_train, y_train):
@@ -163,14 +162,14 @@ model_data = {
     "class_priors": class_priors,
     "selected_features": selected_features  # 保存特徵選擇結果
 }
-with open("bernoulli_naive_bayes.pkl", "wb") as f:
+with open("naiveBayes/bernoulli_naive_bayes.pkl", "wb") as f:
     pickle.dump(model_data, f)
 
-print("Model saved to bernoulli_naive_bayes.pkl")
+print("Model saved to naiveBayes/bernoulli_naive_bayes.pkl")
 
 # Predict and evaluate the Bernoulli model
 y_preds = predict_bernoulli_naive_bayes(X_test, class_feature_probs, class_priors)
 
-report = classification_report(y_test, y_preds)
+report = classification_report(y_test, y_preds, target_names=["hate", "offensive", "neither"], digits=3)
 print(report)
 

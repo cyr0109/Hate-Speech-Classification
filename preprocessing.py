@@ -7,39 +7,31 @@ import nltk
 from collections import defaultdict
 import math
 
-# Download NLTK stopwords
-nltk.download('stopwords')
-stop_words = set(stopwords.words('english'))
+try:
+    stop_words = set(stopwords.words('english'))
+except LookupError:
+    nltk.download('stopwords', quiet=True)
+    stop_words = set(stopwords.words('english'))
 
 ps = PorterStemmer()
 dictionary = {}
 
-# Load labeled data
-# labeled_data = pd.read_csv("data/labeled_data.csv")
-labeled_data = pd.read_csv("data/labeled_data.csv")
-df = pd.DataFrame(labeled_data)
-tweets = df["tweet"]
+
+def tokenize(tweet):
+    """Clean one tweet into stemmed tokens. Training and the web app must both use this."""
+    tweet = re.sub(r'http\S+|www\S+|https\S+', '', tweet)  # Remove URLs
+    tweet = re.sub(r'@\w+', '', tweet)  # Remove mentions
+    tweet = re.sub(r'#\w+', '', tweet)  # Remove hashtags
+    tweet = re.sub(r'[^a-zA-Z0-9\s]', '', tweet).lower()
+    return [ps.stem(word) for word in tweet.split() if word not in stop_words]
+
 
 # Preprocess and tokenize tweets
 def preprocess_and_tokenize(tweets):
     term_frequency = []
     token_index = 0
-    doc_frequency = defaultdict(int)  # Dictionary to store document frequency for each term
     for tweet in tweets:
-        # Remove URLs, mentions, and hashtags
-        tweet = re.sub(r'http\S+|www\S+|https\S+', '', tweet)  # Remove URLs
-        tweet = re.sub(r'@\w+', '', tweet)  # Remove mentions
-        tweet = re.sub(r'#\w+', '', tweet)  # Remove hashtags
-
-        # Remove non-alphanumeric characters and convert to lowercase
-        tweet = re.sub(r'[^a-zA-Z0-9\s]', '', tweet).lower()
-
-        # Split words and remove stopwords
-        words = tweet.split()
-        filtered_words = [word for word in words if word not in stop_words]
-
-        # Apply stemming
-        stemmed_words = [ps.stem(word) for word in filtered_words]
+        stemmed_words = tokenize(tweet)
 
         # Add words to dictionary and count term frequency for used tokens only
         tf_dict = {}
@@ -123,27 +115,19 @@ def cosine(doc_x_list, doc_y_list):
     return sum
 
 
-# Tokenize tweets and compute term frequency vectors
-term_frequency_vectors = preprocess_and_tokenize(tweets)
+if __name__ == "__main__":
+    # Builds naiveBayes/dictionary.pkl and naiveBayes/unit_tfidf_vectors.pkl for the tone model.
+    import pickle
 
-total_docs = len(tweets)
+    tweets = pd.read_csv("data/labeled_data.csv")["tweet"]
+    term_frequency_vectors = preprocess_and_tokenize(tweets)
+    idf = calculate_idf(dictionary, len(tweets))
+    unit_tfidf_vectors = calculate_unit_tfidf(term_frequency_vectors, idf, dictionary)
 
-idf = calculate_idf(dictionary, total_docs)
+    with open("naiveBayes/unit_tfidf_vectors.pkl", "wb") as f:
+        pickle.dump(unit_tfidf_vectors, f)
+    with open("naiveBayes/dictionary.pkl", "wb") as f:
+        pickle.dump(dictionary, f)
 
-unit_tfidf_vectors = calculate_unit_tfidf(term_frequency_vectors, idf, dictionary)
-
-import pickle
-
-# 保存 unit_tfidf_vectors
-with open("unit_tfidf_vectors.pkl", "wb") as f:
-    pickle.dump(unit_tfidf_vectors, f)
-
-# 保存 dictionary
-with open("dictionary.pkl", "wb") as f:
-    pickle.dump(dictionary, f)
-
-print("Dictionary with key: token,  value: (index, df):", dictionary)
-print("Term Frequency Vectors (dictionary index num, tf):", term_frequency_vectors[89])
-print("Unit TF-IDF Vectors (dictionary index num, unit tf-idf value):", unit_tfidf_vectors[89])
-print("Cosine similarity of tweet 89 and 90:", cosine(unit_tfidf_vectors[89], unit_tfidf_vectors[90]))
+    print("Cosine similarity of tweet 89 and 90:", cosine(unit_tfidf_vectors[89], unit_tfidf_vectors[90]))
 

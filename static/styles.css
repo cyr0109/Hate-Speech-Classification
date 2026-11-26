@@ -110,6 +110,11 @@ body {
     width: fit-content; /* 自適應寬度 */
 }
 
+/* 模型沒把握，交給人工審核 */
+.review-label {
+    background-color: #6b6b6b;
+}
+
 /* 灰色背景樣式 */
 .content-box {
     background-color: #f0f0f0; /* 淺灰色背景 */

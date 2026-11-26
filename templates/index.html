@@ -24,13 +24,14 @@
             </div>
             <p><strong>Your evaluation result:</strong></p>
             <div class="label-display">
-                <span class="{{ 'green-label' if classification_label == 'No Target' else 'classification-label' }}">
-                    {{ classification_label }}
+                <span class="{{ 'green-label' if result.tone == 'Normal' else 'classification-label' }}">
+                    {{ result.tone }}
                 </span>
-                <span class="{{ 'green-label' if naive_classification_label == 'Normal' else 'classification-label' }}">
-                    {{ naive_classification_label }}
+                {% if result.target %}
+                <span class="{{ 'classification-label review-label' if result.target == 'Needs review' else 'classification-label' }}">
+                    {{ result.target }}
                 </span>
-                
+                {% endif %}
             </div>
         </div>
         
